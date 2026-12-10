@@ -1,131 +1,14 @@
 /* =====================================================================
    EFECTOS EXTRA
    ---------------------------------------------------------------------
-   Este archivo es independiente de app.js: agrega dos cosas sin tocar
-   nada de tu contenido (config.js) ni de la lógica que ya tenías.
-
-   1) Un fondo animado detrás de todo el sitio: una red de nodos que se
-      conectan y, de vez en cuando, "cuadran" (se ponen verdes), como
-      una conciliación. Rellena el espacio vacío a los lados del
-      contenido en pantallas anchas.
-
-   2) Una paleta de comandos (Ctrl/Cmd + K): un buscador de acciones
-      rápidas, como el de VS Code o Linear. Sus opciones se arman
-      solas leyendo los enlaces que ya existen en la página (menú,
-      contacto, proyectos, CV), así que si más adelante cambias algo
-      en config.js, la paleta se actualiza sola, sin tocar este archivo.
+   Paleta de comandos (Ctrl/Cmd + K): un buscador de acciones rápidas.
+   Sus opciones se arman solas leyendo los enlaces que ya existen en la
+   página (menú, contacto, proyectos, CV).
    ===================================================================== */
 (function () {
   'use strict';
 
   const reduceMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-
-  /* =====================================================================
-     FONDO: red de nodos
-     ===================================================================== */
-  function setupBackground() {
-    const canvas = document.getElementById('bg-canvas');
-    if (!canvas || !canvas.getContext) return;
-    const ctx = canvas.getContext('2d');
-
-    let w = 0, h = 0, dpr = 1, nodes = [], colors = {};
-    const LINK_DIST = 150;
-
-    function readColors() {
-      const cs = getComputedStyle(document.documentElement);
-      colors = {
-        line: cs.getPropertyValue('--line').trim() || '#24384f',
-        ok: cs.getPropertyValue('--ok').trim() || '#3fbf8f',
-        accent: cs.getPropertyValue('--accent').trim() || '#5b9df0'
-      };
-    }
-
-    function resize() {
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
-      w = window.innerWidth;
-      h = window.innerHeight;
-      canvas.width = Math.round(w * dpr);
-      canvas.height = Math.round(h * dpr);
-      canvas.style.width = w + 'px';
-      canvas.style.height = h + 'px';
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-      const count = Math.max(26, Math.min(70, Math.round((w * h) / 22000)));
-      nodes = Array.from({ length: count }, () => ({
-        x: Math.random() * w,
-        y: Math.random() * h,
-        vx: (Math.random() - 0.5) * 0.18,
-        vy: (Math.random() - 0.5) * 0.18,
-        pulse: Math.random() * Math.PI * 2
-      }));
-    }
-
-    function drawFrame(animate) {
-      readColors();
-      ctx.clearRect(0, 0, w, h);
-
-      if (animate) {
-        nodes.forEach((n) => {
-          n.x += n.vx; n.y += n.vy; n.pulse += 0.012;
-          if (n.x < 0 || n.x > w) n.vx *= -1;
-          if (n.y < 0 || n.y > h) n.vy *= -1;
-        });
-      }
-
-      for (let i = 0; i < nodes.length; i++) {
-        for (let j = i + 1; j < nodes.length; j++) {
-          const a = nodes[i], b = nodes[j];
-          const dx = a.x - b.x, dy = a.y - b.y;
-          const d = Math.hypot(dx, dy);
-          if (d >= LINK_DIST) continue;
-          // Cuando dos nodos "laten" en fase, la conexión se marca como cuadrada
-          const inPhase = animate && (Math.sin(a.pulse) + Math.sin(b.pulse)) / 2 > 0.92;
-          ctx.strokeStyle = inPhase ? colors.ok : colors.line;
-          ctx.globalAlpha = inPhase ? 0.55 : 0.12 * (1 - d / LINK_DIST);
-          ctx.beginPath();
-          ctx.moveTo(a.x, a.y);
-          ctx.lineTo(b.x, b.y);
-          ctx.stroke();
-        }
-      }
-
-      ctx.globalAlpha = 0.55;
-      ctx.fillStyle = colors.accent;
-      nodes.forEach((n) => {
-        ctx.beginPath();
-        ctx.arc(n.x, n.y, 1.6, 0, Math.PI * 2);
-        ctx.fill();
-      });
-      ctx.globalAlpha = 1;
-    }
-
-    let raf = null;
-    function loop() {
-      drawFrame(true);
-      raf = requestAnimationFrame(loop);
-    }
-
-    resize();
-    if (reduceMotion) {
-      drawFrame(false);
-    } else {
-      loop();
-    }
-
-    let resizeTimer;
-    window.addEventListener('resize', () => {
-      clearTimeout(resizeTimer);
-      resizeTimer = setTimeout(() => {
-        if (raf) cancelAnimationFrame(raf);
-        resize();
-        if (reduceMotion) { drawFrame(false); } else { loop(); }
-      }, 150);
-    });
-
-    // Si cambian el tema (claro/oscuro), el fondo toma los colores nuevos
-    // solo con volver a leer las variables en el próximo cuadro; no hace
-    // falta nada extra aquí porque readColors() se llama en cada dibujo.
-  }
 
   /* =====================================================================
      PALETA DE COMANDOS (Ctrl/Cmd + K)
@@ -298,6 +181,5 @@
     });
   }
 
-  setupBackground();
   setupCommandPalette();
 })();
